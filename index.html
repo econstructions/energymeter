@@ -2,104 +2,88 @@
 <html lang="el">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PV Calculator Pro</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Professional PV Engineer Suite</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; }
+        .container { max-width: 950px; margin: auto; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .section { border: 1px solid #ddd; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+        input, select { width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box; }
+        button { background: #2c3e50; color: white; border: none; padding: 12px; cursor: pointer; width: 100%; font-weight: bold; }
+        .error { color: #c0392b; font-weight: bold; }
+        .ok { color: #27ae60; font-weight: bold; }
+    </style>
 </head>
-<body class="bg-gray-100 min-h-screen p-2 sm:p-6">
+<body>
 
-    <!-- Container -->
-    <div id="mainContainer" class="max-w-4xl mx-auto bg-white p-6 rounded-2xl shadow-xl">
-        
-        <!-- Auth Screen -->
-        <div id="authScreen" class="text-center">
-            <h1 class="text-2xl font-bold mb-6">Σύνδεση Συστήματος</h1>
-            <input type="password" id="pinInput" placeholder="Εισάγετε 4-ψήφιο PIN" class="border p-3 rounded-lg w-full max-w-xs mb-4 text-center tracking-widest" maxlength="4">
-            <button onclick="handleLogin()" class="w-full max-w-xs bg-blue-600 text-white py-3 rounded-lg font-bold">ΕΙΣΟΔΟΣ</button>
-        </div>
-
-        <!-- Dashboard (Hidden by default) -->
-        <div id="dashboard" class="hidden">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-xl font-bold">Πίνακας Ελέγχου</h2>
-                <button onclick="location.reload()" class="text-red-500 text-sm">Έξοδος</button>
-            </div>
-
-            <div class="grid md:grid-cols-2 gap-8">
-                <section>
-                    <h3 class="font-bold text-lg mb-4">Πελάτες</h3>
-                    <div class="flex gap-2 mb-4">
-                        <input id="clientName" placeholder="Όνομα Πελάτη" class="border p-2 flex-grow rounded">
-                        <button onclick="addClient()" class="bg-blue-500 text-white px-4 rounded">+</button>
-                    </div>
-                    <div id="clientList" class="space-y-2"></div>
-                </section>
-
-                <section id="calcZone" class="hidden p-4 bg-blue-50 rounded-xl">
-                    <h3 class="font-bold text-lg mb-4">Υπολογιστής</h3>
-                    <input type="number" id="kwh" placeholder="Ετήσια Κατανάλωση (kWh)" oninput="runCalc()" class="w-full mb-2 p-2 rounded border">
-                    <input type="number" id="sun" placeholder="Ηλιακή Ακτινοβολία" oninput="runCalc()" class="w-full mb-4 p-2 rounded border">
-                    
-                    <div class="space-y-2 font-mono text-sm">
-                        <p>Ισχύς: <span id="resKw" class="font-bold">0</span> kW</p>
-                        <p>Κόστος: <span id="resCost" class="font-bold">0</span> €</p>
-                        <p>Κάλυψη: <span id="resCov" class="font-bold">0</span> %</p>
-                    </div>
-                </section>
-            </div>
-        </div>
+<div class="container">
+    <h2>PV System Professional Suite</h2>
+    
+    <!-- PIN Auth -->
+    <div id="auth">
+        <input type="password" id="pin" placeholder="PIN 4 ψηφίων">
+        <button onclick="checkAuth()">Είσοδος</button>
     </div>
 
-    <script>
-        // Αρχικοποίηση δεδομένων
-        const authKey = "pv_user_pin";
+    <!-- Main UI -->
+    <div id="app" style="display:none;">
+        <div class="section">
+            <h3>Δεδομένα Πελάτη & Συστήματος</h3>
+            <div class="row">
+                <input type="text" id="custName" placeholder="Όνομα Πελάτη">
+                <input type="number" id="voc" placeholder="Voc Πάνελ (V)">
+                <input type="number" id="tempCoeff" placeholder="Temp Coeff (%/°C) π.χ. -0.29">
+            </div>
+            <div class="row">
+                <input type="number" id="vMaxInv" placeholder="Inverter Vmax (V)">
+                <input type="number" id="tMin" placeholder="Tmin (°C)">
+                <input type="number" id="panels" placeholder="Πλήθος Πάνελ σε σειρά">
+            </div>
+        </div>
         
-        function handleLogin() {
-            const p = document.getElementById('pinInput').value;
-            if (p === "1234" || localStorage.getItem(authKey) === p) {
-                if(!localStorage.getItem(authKey)) localStorage.setItem(authKey, p);
-                document.getElementById('authScreen').classList.add('hidden');
-                document.getElementById('dashboard').classList.remove('hidden');
-                loadClients();
-            } else {
-                alert("Λάθος PIN! (Δοκιμάστε το 1234)");
-            }
-        }
+        <button onclick="performCalculation()">Εκτέλεση Τεχνικής Μελέτης</button>
+        <div id="report"></div>
+    </div>
+</div>
 
-        function addClient() {
-            const name = document.getElementById('clientName').value;
-            if(!name) return;
-            const clients = JSON.parse(localStorage.getItem('clients') || '[]');
-            clients.push({ id: Date.now(), name });
-            localStorage.setItem('clients', JSON.stringify(clients));
-            loadClients();
-        }
+<script>
+    function checkAuth() {
+        if(document.getElementById('pin').value === "1234") {
+            document.getElementById('auth').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+        } else { alert("Λάθος PIN"); }
+    }
 
-        function loadClients() {
-            const clients = JSON.parse(localStorage.getItem('clients') || '[]');
-            const list = document.getElementById('clientList');
-            list.innerHTML = clients.map(c => `
-                <div class="p-3 bg-gray-50 rounded flex justify-between shadow-sm">
-                    ${c.name}
-                    <button onclick="showCalc()" class="text-blue-600 font-bold">Υπολογισμός</button>
-                </div>
-            `).join('');
-        }
+    function performCalculation() {
+        const voc = parseFloat(document.getElementById('voc').value);
+        const coeff = parseFloat(document.getElementById('tempCoeff').value) / 100;
+        const vMaxInv = parseFloat(document.getElementById('vMaxInv').value);
+        const tMin = parseFloat(document.getElementById('tMin').value);
+        const numPanels = parseInt(document.getElementById('panels').value);
 
-        function showCalc() {
-            document.getElementById('calcZone').classList.remove('hidden');
-        }
+        // Sunny Design Logic: V_oc(Tmin) = V_oc * (1 + beta * (Tmin - 25))
+        const vVocCorrected = voc * (1 + (coeff * (tMin - 25)));
+        const totalVoltage = vVocCorrected * numPanels;
+        const isSafe = totalVoltage < vMaxInv;
 
-        function runCalc() {
-            const kwh = parseFloat(document.getElementById('kwh').value) || 0;
-            const sun = parseFloat(document.getElementById('sun').value) || 0;
-            if (kwh > 0 && sun > 0) {
-                const kw = (kwh / (sun * 365));
-                document.getElementById('resKw').innerText = kw.toFixed(2);
-                document.getElementById('resCost').innerText = Math.round(kw * 1200);
-                document.getElementById('resCov').innerText = "85"; // Παράδειγμα
-            }
-        }
-    </script>
+        const report = {
+            correctedVoc: vVocCorrected.toFixed(2),
+            totalVoltage: totalVoltage.toFixed(2),
+            status: isSafe ? "ΣΥΣΤΗΜΑ ΑΣΦΑΛΕΣ" : "ΚΙΝΔΥΝΟΣ ΥΠΕΡΤΑΣΗΣ!"
+        };
+
+        document.getElementById('report').innerHTML = `
+            <div style="margin-top:20px; padding:15px; background:#f9f9f9;">
+                <p><strong>Διορθωμένη Τάση σε Tmin:</strong> ${report.correctedVoc} V</p>
+                <p><strong>Συνολική Τάση String:</strong> ${report.totalVoltage} V</p>
+                <p class="${isSafe ? 'ok' : 'error'}">${report.status}</p>
+            </div>
+        `;
+
+        // Αποθήκευση στο localStorage
+        const data = { name: document.getElementById('custName').value, report: report };
+        localStorage.setItem('lastProject', JSON.stringify(data));
+    }
+</script>
 </body>
 </html>
