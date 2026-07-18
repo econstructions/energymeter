@@ -2,94 +2,122 @@
 <html lang="el">
 <head>
     <meta charset="UTF-8">
-    <title>PV Pro Suite: Management & Engineering</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PV System Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        body { font-family: sans-serif; background: #f4f7f6; padding: 20px; }
-        .container { max-width: 900px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
-        .hidden { display: none; }
-        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid #ccc; border-radius: 4px; }
-        button { background: #2c3e50; color: white; border: none; padding: 12px; cursor: pointer; border-radius: 4px; width: 100%; }
-        .result-box { margin-top: 20px; padding: 15px; background: #e8f8f5; border-left: 5px solid #27ae60; }
+        body { background-color: #f3f4f6; }
+        .hidden-view { display: none; }
     </style>
 </head>
-<body>
+<body class="min-h-screen p-4">
 
-<div class="container">
-    <!-- Σύστημα PIN -->
-    <div id="auth-section">
-        <h2>Είσοδος Εφαρμογής</h2>
-        <input type="password" id="pin-entry" placeholder="PIN 4 ψηφίων">
-        <button onclick="verifyPin()">Είσοδος</button>
-        <p onclick="recoverPin()" style="cursor:pointer; color:blue; font-size:0.8em;">Ξέχασα το PIN (Ανάκτηση)</p>
-    </div>
-
-    <!-- Εφαρμογή -->
-    <div id="main-app" class="hidden">
-        <h2>PV Engineering & Client CRM</h2>
-        <div class="input-grid">
-            <input type="text" id="cName" placeholder="Ονοματεπώνυμο Πελάτη">
-            <input type="number" id="cons" placeholder="Ετήσια Κατανάλωση (kWh)">
-            <input type="number" id="voc" placeholder="Voc Πάνελ (V)">
-            <input type="number" id="invMax" placeholder="Inverter Vmax (V)">
-            <input type="number" id="dist" placeholder="Απόσταση (m)">
-            <select id="mat"><option value="0.0172">Χαλκός</option><option value="0.0282">Αλουμίνιο</option></select>
+    <!-- Auth View -->
+    <div id="authView" class="max-w-md mx-auto mt-20 bg-white p-8 rounded-xl shadow-lg">
+        <h2 class="text-2xl font-bold mb-6 text-center text-blue-600">Σύνδεση Συστήματος</h2>
+        <div id="pinSetup" class="hidden-view">
+            <p class="mb-4 text-sm text-gray-600">Ορίστε το PIN σας και τις ερωτήσεις ασφαλείας:</p>
+            <input type="password" id="newPin" placeholder="4-ψήφιο PIN" class="w-full border p-2 mb-2 rounded" maxlength="4">
+            <input type="text" id="q1" placeholder="Ερώτηση 1: Ποιο το όνομα του πρώτου σας κατοικιδίου;" class="w-full border p-2 mb-2 rounded">
+            <input type="text" id="a1" placeholder="Απάντηση 1" class="w-full border p-2 mb-2 rounded">
+            <button onclick="saveSetup()" class="w-full bg-blue-500 text-white py-2 rounded">Αποθήκευση</button>
         </div>
-        <button onclick="calculateAndSave()" style="background:#27ae60; margin-top:10px;">Αποθήκευση & Υπολογισμός</button>
-        <div id="results" class="result-box"></div>
-        <h3>Ιστορικό Πελατών</h3>
-        <div id="client-list"></div>
+        <div id="pinLogin">
+            <input type="password" id="inputPin" placeholder="Εισάγετε PIN" class="w-full border p-2 mb-4 rounded" maxlength="4">
+            <button onclick="checkPin()" class="w-full bg-green-500 text-white py-2 rounded mb-2">Σύνδεση</button>
+            <button onclick="showRecovery()" class="text-sm text-blue-500 underline">Ξέχασα το PIN</button>
+        </div>
     </div>
-</div>
 
-<script>
-    // Ρυθμίσεις Ασφαλείας
-    const CORRECT_PIN = "1234";
-    const SEC_Q = "Όνομα κατοικιδίου"; // Παράδειγμα ερώτησης
-    const SEC_A = "rex";
+    <!-- Main App -->
+    <div id="appView" class="hidden-view max-w-4xl mx-auto bg-white p-6 rounded-xl shadow-lg">
+        <header class="flex justify-between mb-6">
+            <h1 class="text-xl font-bold">Διαχείριση Πελατών</h1>
+            <button onclick="logout()" class="text-red-500">Έξοδος</button>
+        </header>
 
-    function verifyPin() {
-        if(document.getElementById('pin-entry').value === CORRECT_PIN) {
-            document.getElementById('auth-section').classList.add('hidden');
-            document.getElementById('main-app').classList.remove('hidden');
-            renderClients();
-        } else alert("Λάθος PIN");
-    }
+        <div class="grid md:grid-cols-2 gap-6">
+            <!-- Customer Form -->
+            <section>
+                <h3 class="font-bold mb-2">Νέος Πελάτης</h3>
+                <input id="name" placeholder="Ονοματεπώνυμο" class="w-full border p-2 mb-2 rounded">
+                <input id="company" placeholder="Εταιρία" class="w-full border p-2 mb-2 rounded">
+                <button onclick="addCustomer()" class="w-full bg-blue-600 text-white py-2 rounded">Δημιουργία Κάρτας</button>
+            </section>
 
-    function recoverPin() {
-        let ans = prompt("Ερώτηση: " + SEC_Q);
-        if(ans.toLowerCase() === SEC_A) alert("Το PIN σας είναι: " + CORRECT_PIN);
-    }
+            <!-- Calc Form -->
+            <section id="calcSection" class="hidden-view">
+                <h3 class="font-bold mb-2">Παράμετροι Συστήματος</h3>
+                <input type="number" id="consumption" placeholder="Κατανάλωση (kWh/έτος)" oninput="calculate()" class="w-full border p-2 mb-2 rounded">
+                <input type="number" id="sun" placeholder="Ηλιακή Ακτινοβολία (kWh/m²/ημέρα)" oninput="calculate()" class="w-full border p-2 mb-2 rounded">
+                <input type="number" id="panelsPower" placeholder="Ισχύς Πάνελ (W)" oninput="calculate()" class="w-full border p-2 mb-2 rounded">
+                
+                <div id="results" class="mt-4 p-4 bg-gray-100 rounded">
+                    <p>Ισχύς: <span id="resPower">0</span> kW</p>
+                    <p>Κόστος: <span id="resCost">0</span> €</p>
+                    <p>Κάλυψη: <span id="resCov">0</span> %</p>
+                </div>
+            </section>
+        </div>
 
-    function calculateAndSave() {
-        const cons = parseFloat(document.getElementById('cons').value);
-        const voc = parseFloat(document.getElementById('voc').value);
-        const invMax = parseFloat(document.getElementById('invMax').value);
-        const dist = parseFloat(document.getElementById('dist').value);
-        
-        // Μηχανολογικοί υπολογισμοί
-        const vVocCorrected = voc * 1.15; // Διόρθωση θερμοκρασίας
-        const maxPanels = Math.floor(invMax / vVocCorrected);
-        const current = (cons / (1600 * 0.85)) * 1000 / 230;
-        const section = (2 * dist * current * parseFloat(document.getElementById('mat').value) / 4.6).toFixed(2);
+        <div id="customerList" class="mt-6"></div>
+    </div>
 
-        const client = {
-            name: document.getElementById('cName').value,
-            results: `Πάνελ: ${maxPanels}, Διατομή: ${section}mm²`
+    <script>
+        let customers = JSON.parse(localStorage.getItem('pv_customers') || '[]');
+        let auth = JSON.parse(localStorage.getItem('pv_auth') || 'null');
+
+        window.onload = () => {
+            if (!auth) document.getElementById('pinSetup').classList.remove('hidden-view');
         };
 
-        let storage = JSON.parse(localStorage.getItem('clients') || '[]');
-        storage.push(client);
-        localStorage.setItem('clients', JSON.stringify(storage));
-        renderClients();
-    }
+        function saveSetup() {
+            auth = { pin: document.getElementById('newPin').value, q1: document.getElementById('q1').value, a1: document.getElementById('a1').value };
+            localStorage.setItem('pv_auth', JSON.stringify(auth));
+            location.reload();
+        }
 
-    function renderClients() {
-        let list = document.getElementById('client-list');
-        let data = JSON.parse(localStorage.getItem('clients') || '[]');
-        list.innerHTML = data.map(c => `<p>${c.name} | ${c.results}</p>`).join('');
-    }
-</script>
+        function checkPin() {
+            if (document.getElementById('inputPin').value === auth.pin) {
+                document.getElementById('authView').classList.add('hidden-view');
+                document.getElementById('appView').classList.remove('hidden-view');
+                renderList();
+            } else alert('Λάθος PIN!');
+        }
 
+        function addCustomer() {
+            const c = { id: Date.now(), name: document.getElementById('name').value };
+            customers.push(c);
+            localStorage.setItem('pv_customers', JSON.stringify(customers));
+            renderList();
+        }
+
+        function renderList() {
+            const list = document.getElementById('customerList');
+            list.innerHTML = customers.map(c => `
+                <div class="flex justify-between border-b p-2">
+                    ${c.name} 
+                    <button onclick="editCustomer(${c.id})" class="text-blue-500">Επιλογή</button>
+                </div>
+            `).join('');
+        }
+
+        function editCustomer(id) {
+            document.getElementById('calcSection').classList.remove('hidden-view');
+        }
+
+        function calculate() {
+            const consumption = parseFloat(document.getElementById('consumption').value) || 0;
+            const sun = parseFloat(document.getElementById('sun').value) || 0;
+            const pPower = parseFloat(document.getElementById('panelsPower').value) || 0;
+            
+            const reqPower = (consumption / (sun * 365)) || 0;
+            document.getElementById('resPower').innerText = reqPower.toFixed(2);
+            document.getElementById('resCost').innerText = (reqPower * 1000).toFixed(0);
+            document.getElementById('resCov').innerText = Math.min(100, (reqPower * sun * 365 / (consumption || 1)) * 100).toFixed(1);
+        }
+
+        function logout() { location.reload(); }
+    </script>
 </body>
 </html>
